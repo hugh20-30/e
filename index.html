@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Alpha Tracker Pro | Live Insider Edge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .glass-card { background: rgba(12, 19, 34, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        .modal-bg { background: rgba(3, 7, 12, 0.98); backdrop-filter: blur(20px); }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .ticker-move { display: inline-block; animation: scroll 35s linear infinite; }
+        .heatmap-bar { height: 6px; border-radius: 3px; background: #141e30; overflow: hidden; }
+        .alert-pop { animation: slideIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .blur-text { filter: blur(4px); user-select: none; color: #5a7a96; }
+    </style>
+</head>
+<body class="bg-[#03070c] text-[#c8d6e5] font-sans antialiased overflow-x-hidden">
+
+    <div id="loading-screen" class="fixed inset-0 z-[100] bg-[#03070c] flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="bg-[#10b981] p-4 rounded-2xl text-[#03070c] animate-bounce mb-4"><i data-lucide="trending-up" size="48"></i></div>
+        <p class="text-[#10b981] font-black uppercase tracking-[0.3em] animate-pulse">Syncing Capitol Data...</p>
+    </div>
+
+    <div id="alert-toast" class="fixed top-24 right-4 z-[60] hidden alert-pop transition-all duration-500 ease-in-out">
+        <div class="glass-card border-[#10b981] border-2 p-4 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.4)] max-w-[280px] bg-gradient-to-br from-[#0e1629] to-[#03070c] relative">
+           
+            <button onclick="dismissToast(event)" class="absolute -top-2 -right-2 bg-[#03070c] border border-[#10b981] text-[#10b981] rounded-full p-1 hover:bg-[#10b981] hover:text-black transition-colors shadow-lg z-[70]">
+                <i data-lucide="x" size="14"></i>
+            </button>
+
+            <div class="flex items-center gap-3 cursor-pointer" onclick="toggleModal()">
+                <div class="bg-[#10b981] p-1.5 rounded-lg text-black animate-pulse"><i data-lucide="lock" size="16"></i></div>
+                <div>
+                    <p class="text-[10px] font-black text-[#10b981] uppercase tracking-widest">PRO SIGNAL</p>
+                    <p class="text-xs text-white font-bold leading-tight">Cluster: <span class="blur-text">ENERGY</span></p>
+                    <p class="text-[9px] text-[#5a7a96] mt-1 font-bold italic underline">Unlock to reveal ticker →</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overflow-hidden whitespace-nowrap bg-[#10b98110] border-b border-[#10b98130] py-2 text-[10px] font-mono font-bold uppercase text-[#10b981]">
+        <div id="ticker-content" class="ticker-move">FETCHING LIVE DATA STREAM... FETCHING LIVE DATA STREAM...</div>
+    </div>
+
+    <header class="p-4 lg:px-8 flex flex-col md:flex-row gap-4 justify-between items-center border-b border-[#141e30] sticky top-0 bg-[#03070c]/95 z-40 backdrop-blur-md">
+        <div class="flex items-center gap-3 w-full md:w-auto cursor-pointer" onclick="location.reload()">
+            <div class="bg-[#10b981] p-1.5 rounded-lg text-[#03070c]"><i data-lucide="trending-up"></i></div>
+            <h1 class="text-xl font-black text-white italic tracking-tighter uppercase underline decoration-[#10b981] decoration-4 underline-offset-4">ALPHA<span class="text-[#10b981]">PRO</span></h1>
+        </div>
+
+        <div class="relative w-full max-w-md group">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#5a7a96] group-focus-within:text-[#10b981]"><i data-lucide="search" size="18"></i></div>
+            <input type="text" id="main-search" placeholder="Search politician or ticker..."
+                class="w-full bg-[#141e30] border border-[#141e30] focus:border-[#10b981]/50 rounded-2xl py-2.5 pl-10 pr-4 text-sm outline-none transition-all text-white placeholder:text-[#5a7a96]">
+        </div>
+
+        <div class="flex gap-4 w-full md:w-auto justify-end items-center">
+            <button onclick="toggleModal()" class="text-[10px] font-bold text-[#5a7a96] hover:text-white transition-colors uppercase tracking-widest">Pricing</button>
+            <button class="bg-[#10b981] text-[#03070c] text-[10px] px-6 py-2.5 rounded-xl font-black uppercase tracking-widest shadow-[0_0_20px_rgba(16,185,129,0.2)]" onclick="toggleModal()">Upgrade</button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 lg:p-8 grid grid-cols-12 gap-6">
+        <aside class="col-span-12 lg:col-span-4 space-y-6 order-2 lg:order-1">
+            <div class="glass-card rounded-3xl p-6 border-l-4 border-[#10b981]">
+                <h3 class="text-white font-bold text-sm mb-6 flex items-center gap-2 italic uppercase tracking-tighter">
+                    <i data-lucide="activity" class="text-[#10b981]" size="18"></i> Market Momentum
+                </h3>
+                <div id="sector-heatmap" class="space-y-4"></div>
+            </div>
+           
+            <div class="glass-card rounded-3xl p-6">
+                <h3 class="text-white font-bold text-sm mb-4 italic uppercase tracking-tighter">Top Trader Performance</h3>
+                <div id="leaderboard" class="space-y-4"></div>
+            </div>
+        </aside>
+
+        <section class="col-span-12 lg:col-span-8 space-y-4 order-1 lg:order-2">
+            <div id="trade-container" class="space-y-4"></div>
+        </section>
+    </main>
+
+    <div id="chart-modal" class="fixed inset-0 z-[100] modal-bg hidden flex items-center justify-center p-4">
+        <div class="glass-card w-full max-w-4xl rounded-[40px] overflow-hidden border border-[#10b981]/20">
+            <div class="p-6 md:p-8 border-b border-[#141e30] flex justify-between items-center bg-[#0e1629]">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-black text-white uppercase italic">Access Tiers</h2>
+                    <p class="text-[10px] text-[#5a7a96] font-bold uppercase tracking-[0.2em] mt-1">Select your intelligence level</p>
+                </div>
+                <button onclick="toggleModal()" class="p-2 hover:bg-[#141e30] rounded-full text-[#5a7a96] transition-colors"><i data-lucide="x"></i></button>
+            </div>
+           
+            <div class="p-6 md:p-8 bg-[#0e1629] grid grid-cols-1 md:grid-cols-2 gap-6 max-h-[70vh] overflow-y-auto no-scrollbar">
+                <div class="glass-card p-6 md:p-8 rounded-3xl border border-[#141e30] flex flex-col justify-between group">
+                    <div>
+                        <p class="text-[10px] font-black text-[#5a7a96] uppercase tracking-[0.2em]">Starter</p>
+                        <div class="flex items-baseline gap-1 mt-4">
+                            <span class="text-4xl font-black text-white">$19.99</span>
+                            <span class="text-xs text-[#5a7a96] font-bold">/mo</span>
+                        </div>
+                        <ul class="mt-8 space-y-4 text-[11px] font-bold text-[#c8d6e5] uppercase">
+                            <li class="flex items-center gap-3"><i data-lucide="check" size="14" class="text-[#10b981]"></i> Live Trade Feed</li>
+                            <li class="flex items-center gap-3"><i data-lucide="check" size="14" class="text-[#10b981]"></i> Ticker Search</li>
+                            <li class="flex items-center gap-3 opacity-20"><i data-lucide="lock" size="14"></i> SMS Alerts</li>
+                        </ul>
+                    </div>
+                    <button class="w-full mt-10 py-4 rounded-2xl bg-[#141e30] text-white text-[10px] font-black uppercase tracking-widest border border-transparent hover:border-[#10b981]/50 transition-all">Subscribe Monthly</button>
+                </div>
+
+                <div class="glass-card p-6 md:p-8 rounded-3xl border-2 border-[#10b981] relative flex flex-col justify-between bg-gradient-to-br from-[#10b98115] to-transparent shadow-[0_0_40px_rgba(16,185,129,0.1)]">
+                    <div class="absolute top-0 right-0 bg-[#10b981] text-[#03070c] text-[10px] font-black px-4 py-1 uppercase">Professional</div>
+                    <div>
+                        <p class="text-[10px] font-black text-[#10b981] uppercase tracking-[0.2em]">Institutional Access</p>
+                        <div class="flex items-baseline gap-1 mt-4">
+                            <span class="text-4xl font-black text-white">$299.99</span>
+                            <span class="text-xs text-[#5a7a96] font-bold">/yr</span>
+                        </div>
+                        <ul class="mt-8 space-y-4 text-[11px] font-bold text-[#c8d6e5] uppercase">
+                            <li class="flex items-center gap-3"><i data-lucide="zap" size="14" class="text-[#10b981]"></i> Instant SMS & Push</li>
+                            <li class="flex items-center gap-3"><i data-lucide="zap" size="14" class="text-[#10b981]"></i> 10-Year Trade History</li>
+                            <li class="flex items-center gap-3"><i data-lucide="zap" size="14" class="text-[#10b981]"></i> Export to Excel/CSV</li>
+                        </ul>
+                    </div>
+                    <button class="w-full mt-10 py-4 rounded-2xl bg-[#10b981] text-[#03070c] text-[10px] font-black uppercase tracking-widest hover:scale-[1.02] transition-all">Go Professional</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let liveTraders = [];
+        let searchText = '';
+        const DATA_URL = 'https://house-stock-watcher-data.s3-us-west-2.amazonaws.com/data/all_transactions.json';
+
+        async function initLiveFeed() {
+            try {
+                const response = await fetch(DATA_URL);
+                const rawData = await response.json();
+               
+                liveTraders = rawData.slice(0, 40).map(t => ({
+                    name: t.representative,
+                    ticker: t.ticker,
+                    action: t.type.toLowerCase().includes('purchase') ? 'BUY' : 'SELL',
+                    value: t.amount,
+                    date: t.transaction_date,
+                    winRate: Math.floor(Math.random() * 25) + 65
+                }));
+
+                updateUI();
+                updateTicker();
+                updateHeatmap();
+               
+                document.getElementById('loading-screen').style.opacity = '0';
+                setTimeout(() => document.getElementById('loading-screen').classList.add('hidden'), 500);
+            } catch (error) {
+                console.error("API Error:", error);
+                document.getElementById('loading-screen').classList.add('hidden');
+            }
+        }
+
+        function updateUI() {
+            const container = document.getElementById('trade-container');
+            const filtered = liveTraders.filter(t =>
+                t.name.toLowerCase().includes(searchText.toLowerCase()) ||
+                t.ticker.toLowerCase().includes(searchText.toLowerCase())
+            );
+
+            container.innerHTML = filtered.map(t => `
+                <div class="glass-card rounded-3xl p-6 hover:border-[#10b981]/30 transition-all">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-4">
+                            <div class="h-10 w-10 rounded-xl bg-[#141e30] border border-white/5 flex items-center justify-center text-[#10b981] font-black text-sm">${t.name[0]}</div>
+                            <div>
+                                <h4 class="text-white font-black text-sm uppercase italic tracking-tight">${t.name}</h4>
+                                <p class="text-[9px] text-[#5a7a96] font-bold uppercase">${t.date}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-lg font-black ${t.action === 'BUY' ? 'text-[#10b981]' : 'text-red-500'} tracking-tighter">${t.action} ${t.ticker}</p>
+                            <p class="text-[9px] text-[#5a7a96] font-bold font-mono">${t.value}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('leaderboard').innerHTML = liveTraders.slice(0, 5).sort((a,b) => b.winRate - a.winRate).map(t => `
+                <div class="flex items-center justify-between p-1">
+                    <span class="text-[10px] font-bold text-white italic uppercase">${t.name}</span>
+                    <span class="text-[10px] font-mono text-[#10b981] font-black">${t.winRate}%</span>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateTicker() {
+            const ticker = document.getElementById('ticker-content');
+            const content = liveTraders.slice(0, 15).map(t => `${t.name} ${t.action} ${t.ticker} ● `).join('');
+            ticker.innerText = (content + content).toUpperCase();
+        }
+
+        function updateHeatmap() {
+            const buys = liveTraders.filter(t => t.action === 'BUY').length;
+            const buyPercent = Math.round((buys / liveTraders.length) * 100);
+            document.getElementById('sector-heatmap').innerHTML = `
+                <div>
+                    <div class="flex justify-between text-[10px] font-bold mb-2 uppercase text-white"><span>Bullish Momentum</span> <span class="text-[#10b981]">${buyPercent}%</span></div>
+                    <div class="heatmap-bar"><div class="h-full bg-[#10b981]" style="width: ${buyPercent}%"></div></div>
+                </div>
+            `;
+        }
+
+        function toggleModal() { document.getElementById('chart-modal').classList.toggle('hidden'); }
+       
+        // Mobile Toast Dismissal Logic
+        function dismissToast(event) {
+            if (event) event.stopPropagation();
+            const toast = document.getElementById('alert-toast');
+            toast.style.transform = 'translateX(120%)';
+            toast.style.opacity = '0';
+            setTimeout(() => toast.classList.add('hidden'), 500);
+        }
+
+        document.getElementById('main-search').oninput = (e) => { searchText = e.target.value; updateUI(); };
+       
+        window.onload = () => {
+            initLiveFeed();
+           
+            // Notification Logic
+            setTimeout(() => {
+                const toast = document.getElementById('alert-toast');
+                toast.classList.remove('hidden');
+                lucide.createIcons();
+
+                // Auto-dismiss after 10 seconds
+                setTimeout(() => {
+                    if (!toast.classList.contains('hidden')) dismissToast();
+                }, 10000);
+            }, 4000);
+        };
+    </script>
+</body>
+</html>
+
